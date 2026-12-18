@@ -4,7 +4,7 @@ Status key: `[x]` done and verified · `[~]` implemented, verification blocked (
 
 Environment constraints, re-checked 2026-12-18:
 - **Docker:** not installed, so local Supabase (`supabase start`) and `supabase gen types` can't run.
-- **Rust:** not installed, so `cargo fmt/clippy/test` and `tauri build` can't run.
+- **Rust:** not installed locally. `cargo fmt/clippy/test` run in GitHub Actions (passing since commit f3e82a8). `tauri dev/build` has not been run.
 - **Credentials:** no real Supabase project or Stripe test account. `.env.local` holds fake placeholder keys.
 - **Mitigation:** migrations and RLS are executed in tests against **PGlite** (Postgres in WASM) with a minimal Supabase `auth` shim (see `tests/db/`). This exercises real SQL, constraints, grants and policies. It doesn't replace a final run against Supabase.
 
@@ -60,7 +60,8 @@ Environment constraints, re-checked 2026-12-18:
 - [x] Least-privilege capability (4 app commands + core only), strict CSP
 - [x] Rust unit tests written (CSV, file names, preferences)
 - [x] Desktop frontend build + unit tests (export mapping, config key guard) passing
-- [~] `cargo fmt/clippy/test`, `tauri dev/build` — blocked: Rust not installed (CI job configured, never run)
+- [x] `cargo fmt --check`, `cargo clippy --all-targets -D warnings`, `cargo test` — passing in GitHub Actions (Ubuntu)
+- [~] `tauri dev` / `tauri build` and manual smoke test on Windows/macOS — not run: needs a local Rust toolchain
 
 ## Phase 6 — Security review, tests, docs, deployment prep
 - [x] Demo seed script (`scripts/seed-demo.ts`): Auth Admin API, password from env, remote-guard, fictional, idempotent, `--reset` via `reset_demo_organization`
@@ -76,7 +77,7 @@ Environment constraints, re-checked 2026-12-18:
 
 ## Remaining blockers
 1. **Docker:** run `npm run db:start`, `npm run db:types`, and re-run the security suite against a real local Supabase stack.
-2. **Rust:** install stable Rust and run `cargo fmt --check && cargo clippy --all-targets -- -D warnings && cargo test` in `src-tauri/`, then `npm run tauri dev`.
+2. **Rust (local):** CI already compiles and tests the crate. Install stable Rust locally to run `npm run tauri dev` and do a manual smoke test of export, preferences and notifications.
 3. **Credentials (owner action):** a Supabase project, Stripe test keys and a webhook secret in `.env.local` / Vercel env. Never paste them into chat.
 4. **Authorization (owner action):** git commits/push, and deployment to Vercel.
 
@@ -105,6 +106,11 @@ All commands run on Windows 11, Node 24.16, in the repo root. "Passed" means act
 | seed with remote URL, no `SEED_ALLOW_REMOTE` | refused as designed |
 | secret-prefix scan of `.next/static`, `desktop/dist` | no key material (two `sb_secret_` guard literals in desktop bundle) |
 | demo-reset DB test | first run failed (audit trigger FK during cascade); fixed via private purge registry; passed |
-| `cargo test` / `tauri build` | **not run** — Rust not installed |
+| `cargo test` / `tauri build` | **not run locally** — Rust not installed (see CI below) |
 | DB tests against real Supabase | **not run** — Docker not installed |
-| CI | **not run** — nothing pushed |
+
+### 2026-12-18 — GitHub Actions (pull request into `master`)
+| Run | Result |
+| --- | --- |
+| commit 35381f2 / 7c98f73 | web passed; desktop failed at `cargo fmt --check` (Rust written without a local rustfmt) |
+| commit f3e82a8 (rustfmt output applied, clippy `field_reassign_with_default` fixed) | **web passed, desktop passed** (`cargo fmt --check`, `clippy -D warnings`, `cargo test`) — https://github.com/aman-khan9/Memberflow/actions/runs/50298680329 |

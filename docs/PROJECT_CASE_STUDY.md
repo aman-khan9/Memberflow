@@ -50,4 +50,5 @@ See `TASKS.md` → *Test log* for the commands. In summary:
 - Vitest: unit tests plus PGlite database tests all passing (counts in the test log).
 - `next build`: succeeds. Desktop `vite build`: succeeds.
 - Playwright (Chromium, against the dev server with placeholder keys): 28 passed. These cover public pages, validation, access-control redirects and security headers. Signed-in flows are not covered by E2E, because they need a real Supabase instance.
-- **Not executed:** Rust compilation, `cargo test` and `tauri build` (no Rust toolchain); tests against real Supabase or Stripe (no credentials); CI (nothing pushed).
+- GitHub Actions: web and desktop jobs pass. The desktop job runs `cargo fmt --check`, `clippy -D warnings` and `cargo test`. The first CI run failed formatting, because the Rust was written without a local toolchain; it was fixed from the CI diff.
+- **Not executed:** running the desktop app (`tauri dev/build`); tests against real Supabase or Stripe (no credentials).

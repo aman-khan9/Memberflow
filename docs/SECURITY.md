@@ -32,7 +32,7 @@
 2. **No email delivery for invitations.** Links are shown once to the inviting staff member, who shares them out of band.
 3. **Desktop sessions don't survive a restart.** The secure alternative, storing the refresh token in the OS keychain (`keyring` crate), is not implemented.
 4. **DB tests run on PGlite, not Supabase.** The `auth` schema is a shim. Supabase-specific behaviour (Auth emails, PostgREST, GoTrue hooks) is untested until it runs against a real project.
-5. **Desktop compilation unverified.** Rust isn't installed in the development environment. CI runs `cargo fmt`, `clippy -D warnings` and `cargo test`, but no CI run has happened yet.
+5. **Desktop app not run manually.** The crate compiles and its unit tests pass in CI (`cargo fmt`, `clippy -D warnings`, `cargo test`). The packaged app hasn't been launched and smoke-tested on a desktop OS.
 
 ## Review checklist (performed 2026-12-18)
 

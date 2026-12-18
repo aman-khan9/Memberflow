@@ -70,4 +70,4 @@ docs/               Architecture, database, security, API, deployment, case stud
 
 ## Verification status
 
-Lint, typecheck, Vitest (unit and PGlite DB), production build, desktop frontend build and Playwright pass locally. Exact commands and results are in [TASKS.md](TASKS.md#test-log). **Not yet verified:** Rust compilation and tests, tests against a real Supabase instance or Stripe account, and CI.
+Lint, typecheck, Vitest (unit and PGlite DB), production build, desktop frontend build and Playwright pass locally and in GitHub Actions. The Rust crate passes `cargo fmt`, `clippy -D warnings` and `cargo test` in CI. Exact commands and results are in [TASKS.md](TASKS.md#test-log). **Not yet verified:** running the desktop app (`tauri dev/build`), and tests against a real Supabase instance or Stripe account.
