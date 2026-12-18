@@ -1,36 +1,73 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# MemberFlow
 
-## Getting Started
+Membership and business management for small gyms, clubs and studios. It is multi-tenant, role-based, with Stripe subscriptions and a Tauri desktop companion.
 
-First, run the development server:
+> **Portfolio project.** All organizations, people and figures are fictional. It isn't deployed yet, so there is no live demo URL. Screenshots will be added only from a real running deployment.
+
+**Stack:** Next.js 16 (App Router) · React 19 · TypeScript (strict) · Tailwind CSS 4 · shadcn/ui (Base UI) · Supabase (Postgres, Auth, RLS) · Stripe (Checkout, Billing, Customer Portal, Webhooks) · Tauri 2 / Rust · Zod · React Hook Form · TanStack Table · Recharts · Vitest · PGlite · Playwright · GitHub Actions · Vercel
+
+## Features
+
+- **Organizations and roles:**
+  - Owner, admin and member roles; invitations (single-use, expiring, hashed tokens); tenant switcher.
+  - The last-owner guard and role escalation rules are enforced in Postgres.
+- **Members:** searchable, sortable, paginated table; detail pages; private staff notes; suspend or remove; manual memberships; CSV export.
+- **Plans and billing:**
+  - Plans are linked to verified Stripe test prices. Members subscribe through Stripe Checkout and manage billing in the Customer Portal.
+  - Webhooks sync subscriptions, invoices and payments atomically.
+- **Dashboard:** members, active and expired memberships, MRR (yearly normalised, demo data labelled), plus growth, revenue and plan distribution charts with table views.
+- **Announcements and audit log:** staff publish, members read. Every privileged action is audited (append-only).
+- **Member portal:** membership, plans, billing history, announcements, account.
+- **Desktop companion:** bundled React UI with Rust commands for CSV export (native save dialog), preferences and notifications. Least-privilege capabilities.
+
+## Quick start (local)
+
+Requirements: Node 22+ (developed on 24). Docker is needed for local Supabase, and Rust for the desktop app.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local     # fill in local values (see below)
+npm run db:start               # local Supabase via Docker; prints URL and keys
+npm run dev                    # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- **Optional demo data:** `SEED_DEMO_PASSWORD=<choose> npm run db:seed`. This creates owner@, admin@ and member@demo.memberflow.example plus 15 members.
+- **Optional Stripe test mode:** add the `sk_test_…` and `whsec_…` keys, then run `stripe listen --forward-to localhost:3000/api/stripe/webhook`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+With placeholder keys the app still runs, but features that need a missing integration are labelled **unavailable**. They never fake success.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Scripts
 
-## Learn More
+| Script | Purpose |
+| --- | --- |
+| `dev` / `build` / `start` | Next.js |
+| `lint` / `typecheck` | ESLint / `next typegen && tsc --noEmit` |
+| `test` | Vitest: unit tests plus database tests (real migrations on PGlite) |
+| `test:e2e` | Playwright (starts the dev server) |
+| `db:start` / `db:reset` / `db:types` | Local Supabase / re-apply migrations / generate types |
+| `db:seed` / `db:seed:reset` | Fictional demo tenant via the Auth Admin API |
+| `desktop:dev` / `desktop:build` | Desktop frontend (Vite) |
+| `tauri dev` / `tauri build` | Desktop app (requires Rust) |
 
-To learn more about Next.js, take a look at the following resources:
+## Repository layout
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```
+src/app/            Routes: (marketing), (auth), (app) staff + portal, api/, auth/
+src/server/         Server Actions (Zod-validated, authorized)
+src/lib/            auth, validation, analytics, csv, stripe/, supabase/
+src/proxy.ts        Session refresh + auth gate (Next 16 "proxy")
+supabase/           config + migrations (schema, RLS, RPCs, Stripe sync, demo reset)
+desktop/            Bundled Vite/React UI for the Tauri window
+src-tauri/          Rust: commands, capabilities, tests
+scripts/            seed-demo.ts
+tests/              unit/, db/ (PGlite), e2e/ (Playwright)
+docs/               Architecture, database, security, API, deployment, case study
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Documentation
 
-## Deploy on Vercel
+[Architecture](docs/ARCHITECTURE.md) · [Database](docs/DATABASE.md) · [Security](docs/SECURITY.md) · [API](docs/API.md) · [Deployment](docs/DEPLOYMENT.md) · [Case study](docs/PROJECT_CASE_STUDY.md) · [Tasks and test log](TASKS.md)
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Verification status
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Lint, typecheck, Vitest (unit and PGlite DB), production build, desktop frontend build and Playwright pass locally. Exact commands and results are in [TASKS.md](TASKS.md#test-log). **Not yet verified:** Rust compilation and tests, tests against a real Supabase instance or Stripe account, and CI.

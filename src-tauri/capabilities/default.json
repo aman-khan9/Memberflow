@@ -1,0 +1,14 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Least-privilege capability for the bundled MemberFlow UI. No filesystem, shell or HTTP plugin access is granted to the webview; files are written only by the export command to a user-chosen path.",
+  "windows": ["main"],
+  "local": true,
+  "permissions": [
+    "core:default",
+    "allow-export-members-csv",
+    "allow-get-preferences",
+    "allow-set-preferences",
+    "allow-notify"
+  ]
+}
