@@ -9,7 +9,10 @@ use crate::error::{CommandError, CommandResult};
 use crate::preferences::{self, Preferences};
 
 fn preferences_path<R: Runtime>(app: &AppHandle<R>) -> CommandResult<PathBuf> {
-    let dir = app.path().app_config_dir().map_err(|e| CommandError::Platform(e.to_string()))?;
+    let dir = app
+        .path()
+        .app_config_dir()
+        .map_err(|e| CommandError::Platform(e.to_string()))?;
     Ok(dir.join("preferences.json"))
 }
 
@@ -25,7 +28,12 @@ pub async fn export_members_csv<R: Runtime>(
     let file_name = safe_file_name(&suggested_name)?;
     let csv = members_to_csv(&rows)?;
 
-    let picked = app.dialog().file().add_filter("CSV", &["csv"]).set_file_name(&file_name).blocking_save_file();
+    let picked = app
+        .dialog()
+        .file()
+        .add_filter("CSV", &["csv"])
+        .set_file_name(&file_name)
+        .blocking_save_file();
     let Some(picked) = picked else { return Ok(None) };
     let path = picked.into_path().map_err(|e| CommandError::Platform(e.to_string()))?;
 
@@ -51,7 +59,9 @@ pub fn notify<R: Runtime>(app: AppHandle<R>, title: String, body: String) -> Com
     let title = title.trim();
     let body = body.trim();
     if title.is_empty() || title.chars().count() > 80 || body.chars().count() > 300 {
-        return Err(CommandError::InvalidInput("title must be 1-80 characters and body at most 300".into()));
+        return Err(CommandError::InvalidInput(
+            "title must be 1-80 characters and body at most 300".into(),
+        ));
     }
     if !preferences::load(&preferences_path(&app)?).notifications {
         return Ok(false);

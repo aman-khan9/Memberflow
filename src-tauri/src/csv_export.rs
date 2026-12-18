@@ -35,7 +35,14 @@ pub fn sanitize_cell(value: &str) -> String {
 }
 
 fn validate_row(index: usize, row: &MemberRow) -> CommandResult<()> {
-    let fields = [&row.name, &row.email, &row.role, &row.plan, &row.membership_status, &row.joined];
+    let fields = [
+        &row.name,
+        &row.email,
+        &row.role,
+        &row.plan,
+        &row.membership_status,
+        &row.joined,
+    ];
     if fields.iter().any(|f| f.chars().count() > MAX_CELL_CHARS) {
         return Err(CommandError::InvalidInput(format!("row {index}: a value is too long")));
     }
@@ -46,7 +53,9 @@ fn validate_row(index: usize, row: &MemberRow) -> CommandResult<()> {
         return Err(CommandError::InvalidInput(format!("row {index}: unknown role")));
     }
     if !STATUSES.contains(&row.membership_status.as_str()) {
-        return Err(CommandError::InvalidInput(format!("row {index}: unknown membership status")));
+        return Err(CommandError::InvalidInput(format!(
+            "row {index}: unknown membership status"
+        )));
     }
     Ok(())
 }
@@ -54,13 +63,19 @@ fn validate_row(index: usize, row: &MemberRow) -> CommandResult<()> {
 /// Validate and serialise rows to a CSV document (with header row, CRLF line endings).
 pub fn members_to_csv(rows: &[MemberRow]) -> CommandResult<String> {
     if rows.len() > MAX_ROWS {
-        return Err(CommandError::InvalidInput(format!("at most {MAX_ROWS} rows can be exported")));
+        return Err(CommandError::InvalidInput(format!(
+            "at most {MAX_ROWS} rows can be exported"
+        )));
     }
     for (i, row) in rows.iter().enumerate() {
         validate_row(i + 1, row)?;
     }
-    let mut writer = csv::WriterBuilder::new().terminator(csv::Terminator::CRLF).from_writer(Vec::new());
-    writer.write_record(HEADERS).map_err(|e| CommandError::Serialize(e.to_string()))?;
+    let mut writer = csv::WriterBuilder::new()
+        .terminator(csv::Terminator::CRLF)
+        .from_writer(Vec::new());
+    writer
+        .write_record(HEADERS)
+        .map_err(|e| CommandError::Serialize(e.to_string()))?;
     for row in rows {
         writer
             .write_record([
@@ -73,7 +88,9 @@ pub fn members_to_csv(rows: &[MemberRow]) -> CommandResult<String> {
             ])
             .map_err(|e| CommandError::Serialize(e.to_string()))?;
     }
-    let bytes = writer.into_inner().map_err(|e| CommandError::Serialize(e.to_string()))?;
+    let bytes = writer
+        .into_inner()
+        .map_err(|e| CommandError::Serialize(e.to_string()))?;
     String::from_utf8(bytes).map_err(|e| CommandError::Serialize(e.to_string()))
 }
 
@@ -83,10 +100,20 @@ pub fn safe_file_name(suggested: &str) -> CommandResult<String> {
     if trimmed.is_empty() || trimmed.len() > 100 {
         return Err(CommandError::InvalidInput("file name must be 1-100 characters".into()));
     }
-    if !trimmed.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.')) || trimmed.starts_with('.') {
-        return Err(CommandError::InvalidInput("file name may only contain letters, numbers, '-', '_' and '.'".into()));
+    if !trimmed
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+        || trimmed.starts_with('.')
+    {
+        return Err(CommandError::InvalidInput(
+            "file name may only contain letters, numbers, '-', '_' and '.'".into(),
+        ));
     }
-    Ok(if trimmed.to_ascii_lowercase().ends_with(".csv") { trimmed.to_owned() } else { format!("{trimmed}.csv") })
+    Ok(if trimmed.to_ascii_lowercase().ends_with(".csv") {
+        trimmed.to_owned()
+    } else {
+        format!("{trimmed}.csv")
+    })
 }
 
 #[cfg(test)]
@@ -124,14 +151,20 @@ mod tests {
         for evil in ["=HYPERLINK(\"x\")", "+1", "-2", "@SUM(A1)", "\tcmd"] {
             let csv = members_to_csv(&[row(evil)]).unwrap();
             let second_line = csv.lines().nth(1).unwrap();
-            assert!(second_line.starts_with("'") || second_line.starts_with("\"'"), "not escaped: {second_line}");
+            assert!(
+                second_line.starts_with("'") || second_line.starts_with("\"'"),
+                "not escaped: {second_line}"
+            );
         }
         assert_eq!(sanitize_cell("plain"), "plain");
     }
 
     #[test]
     fn empty_export_has_only_headers() {
-        assert_eq!(members_to_csv(&[]).unwrap(), "Name,Email,Role,Plan,Membership status,Joined\r\n");
+        assert_eq!(
+            members_to_csv(&[]).unwrap(),
+            "Name,Email,Role,Plan,Membership status,Joined\r\n"
+        );
     }
 
     #[test]

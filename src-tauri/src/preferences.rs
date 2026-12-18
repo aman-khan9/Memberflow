@@ -29,7 +29,12 @@ pub struct Preferences {
 
 impl Default for Preferences {
     fn default() -> Self {
-        Self { theme: Theme::System, page_size: 25, notifications: true, last_organization_id: None }
+        Self {
+            theme: Theme::System,
+            page_size: 25,
+            notifications: true,
+            last_organization_id: None,
+        }
     }
 }
 
@@ -44,7 +49,9 @@ fn is_uuid(value: &str) -> bool {
 impl Preferences {
     pub fn validate(&self) -> CommandResult<()> {
         if !(10..=100).contains(&self.page_size) {
-            return Err(CommandError::InvalidInput("page size must be between 10 and 100".into()));
+            return Err(CommandError::InvalidInput(
+                "page size must be between 10 and 100".into(),
+            ));
         }
         if let Some(id) = &self.last_organization_id {
             if !is_uuid(id) {
@@ -102,23 +109,34 @@ mod tests {
         assert_eq!(load(&path), Preferences::default());
         fs::write(&path, "{not json").unwrap();
         assert_eq!(load(&path), Preferences::default());
-        fs::write(&path, r#"{"theme":"dark","pageSize":5000,"notifications":true,"lastOrganizationId":null}"#).unwrap();
+        fs::write(
+            &path,
+            r#"{"theme":"dark","pageSize":5000,"notifications":true,"lastOrganizationId":null}"#,
+        )
+        .unwrap();
         assert_eq!(load(&path), Preferences::default());
     }
 
     #[test]
     fn rejects_invalid_values() {
-        let mut p = Preferences::default();
-        p.page_size = 5;
+        let p = Preferences {
+            page_size: 5,
+            ..Default::default()
+        };
         assert!(p.validate().is_err());
-        p.page_size = 25;
-        p.last_organization_id = Some("../../etc".into());
+        let p = Preferences {
+            last_organization_id: Some("../../etc".into()),
+            ..Default::default()
+        };
         assert!(p.validate().is_err());
     }
 
     #[test]
     fn unknown_fields_and_bad_enums_are_rejected_on_deserialize() {
-        assert!(serde_json::from_str::<Preferences>(r#"{"theme":"neon","pageSize":25,"notifications":true,"lastOrganizationId":null}"#).is_err());
+        assert!(serde_json::from_str::<Preferences>(
+            r#"{"theme":"neon","pageSize":25,"notifications":true,"lastOrganizationId":null}"#
+        )
+        .is_err());
         assert!(serde_json::from_str::<Preferences>(
             r#"{"theme":"dark","pageSize":25,"notifications":true,"lastOrganizationId":null,"accessToken":"x"}"#
         )
@@ -129,8 +147,10 @@ mod tests {
     fn invalid_preferences_are_not_saved() {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("preferences.json");
-        let mut p = Preferences::default();
-        p.page_size = 0;
+        let p = Preferences {
+            page_size: 0,
+            ..Default::default()
+        };
         assert!(save(&path, &p).is_err());
         assert!(!path.exists());
     }
